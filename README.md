@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/Javier-Briceno/mail-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/Javier-Briceno/mail-mcp/actions/workflows/tests.yml)
 
-A local MCP server that lets an AI assistant search and read a mailbox and write drafts into it. It has no tool that sends and no code that sends. Gmail and IMAP, one process per mailbox.
+A local MCP server that lets an AI assistant search and read your mailbox and write drafts. It cannot send emails. It works with Gmail and IMAP, and each mailbox runs its own process.
 
 ## Example
 
@@ -29,7 +29,7 @@ flowchart LR
 
 Tools: `whoami`, `search_threads`, `get_thread`, `list_folders`, `create_draft`, `delete_draft`. Details and reasons: [docs/design.md](docs/design.md).
 
-**What stops a send.** This code, not the mail provider. Google has no drafts-only scope (`gmail.compose` also allows sending), and an IMAP password gives full access. The server never calls a send endpoint and opens no SMTP connection.
+**Why it cannot send emails.** The server has no tool for sending, never calls a send endpoint and opens no SMTP connection. The mail provider does not enforce this. Google has no permission for drafts only (`gmail.compose` also allows sending), and an IMAP password gives full access.
 
 ## Setup
 
@@ -63,7 +63,7 @@ claude mcp add --scope user mail-personal -- uv run --directory /path/to/mail-mc
 uv run --locked python -m pytest tests -q
 ```
 
-159 test cases (119 test functions) passed on 2026-12-22. They cover message building, threading, quoting, folder names, MIME structure, retries and tool errors. None contacts a mail server.
+162 tests passed on 2026-12-23. They cover message building, threading, quoting, folder names, MIME structure, retries and tool errors. None contacts a mail server.
 
 ## Limits
 
@@ -76,7 +76,7 @@ uv run --locked python -m pytest tests -q
 
 ## Use of AI
 
-I use AI coding assistants to draft and revise code; most commits in the private development history were co-authored by one. I define the requirements and limits, and check the changes with tests. This repository starts from a clean copy; the development history is private.
+Most of the code was written with AI coding assistants. This repository starts from a clean copy, so it does not include the earlier commits.
 
 ## Licence
 

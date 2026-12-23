@@ -3,8 +3,7 @@
 ## What stops a draft from being sent
 
 Nothing in this repository opens an SMTP connection or calls
-`users.messages.send`, and no tool exists that could ask it to. That is the
-whole guarantee, and it is worth being precise about how strong it is.
+`users.messages.send`, and no tool exists that could ask it to.
 
 Google has no drafts-only scope: `gmail.compose` covers drafts **and**
 sending. So on Gmail the limit is enforced by this code, not by Google. The
@@ -12,8 +11,7 @@ same is true on IMAP — a
 mailbox password is full access, including SMTP, whatever this client chooses
 to do with it.
 
-The practical consequence: a draft sits in Drafts until a human opens it and
-presses send.
+A draft stays in Drafts until a person opens it and presses send.
 
 ## Tools
 
