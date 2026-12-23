@@ -32,8 +32,9 @@ the server offers. Each result says in `folders` where it was found.
 
 `folder` narrows the search to one place. It takes the name as `list_folders`
 reports it, so `Gesendete Elemente`, `INBOX.Sent` and `Receipts` all work, and it
-also takes `inbox`, `sent`, `drafts`, `trash`, `spam` and `archive`, which mean
-the same thing on every mailbox whatever that mailbox calls them. Trash and
+also takes `inbox`, `sent`, `drafts`, `trash` and `spam`, which mean the same
+thing on every mailbox whatever that mailbox calls them. `archive` works only on
+IMAP; on Gmail, search for `-in:inbox` instead. Trash and
 Spam are read only when named this way.
 
 The names are worth having because no two of these servers agree. Sent is
@@ -68,7 +69,8 @@ describing its shape, and only the part holding the text is then fetched.
 In one measurement during development, over 64 messages, the text came out
 identical and the traffic fell from 23.9 MB to 140 KB (not reproducible from
 this repository). Gmail does not have the problem: its API
-sends an attachmentId in place of the bytes.
+sends an attachmentId in place of the bytes. Preparing a reply on IMAP is
+different: it downloads the whole message being answered.
 
 Images drawn inside a message are not listed. A newsletter is built out of
 twenty of them and a signature carries a logo; listing those buries the one
@@ -95,16 +97,18 @@ the token to `gmail.modify` would let it reach all the real mail in the account,
 which is the wrong trade for a draft.
 
 `list_folders` reports every folder with how many messages it holds and whether
-a search that names no folder reaches it. The count is what separates the one
-folder worth reading from the twelve leaves Exchange invents.
+a search that names no folder reaches it. The count helps to find the
+folders that contain mail.
 
 `create_draft(body, to, subject, cc, bcc, reply_to_thread_id)` saves a
 draft. Addresses are comma separated, and only `body` is required.
 
 A reply goes to everyone the original reached, minus this mailbox itself,
-with the original Cc kept as Cc. `reply_all=False` answers the sender alone,
-and passing `to` explicitly replaces the whole list. The mailbox knows which
-addresses are its own from `address` plus `aliases` in `accounts.json`.
+with the original Cc kept as Cc. `reply_all=False` answers only the
+first `Reply-To` address, or the sender if there is none,
+and passing `to` explicitly replaces the whole list. On IMAP, the mailbox's
+own addresses are `address`, `user` and `aliases` in `accounts.json`. On Gmail it
+is only the address of the account.
 
 Which message is being answered and where its recipients came from are both
 decided out of headers nobody sees, and a wrong answer to either looks exactly
@@ -120,8 +124,7 @@ Drafts, Trash and Spam are never answered. A draft written here carries the
 References of the mail it answers, so a search for the thread finds it, and
 being written today it is the newest message in that thread: the second reply
 to a conversation would otherwise answer the first reply instead of the other
-side. What is in Trash was thrown away and what is in Spam was never wanted;
-neither is what a conversation is waiting on. Earlier drafts of the same
+side. Earlier drafts of the same
 conversation are counted and reported in `also_in_drafts`; none is removed
 automatically.
 
@@ -180,7 +183,8 @@ For the inline style, `quote_intro` is that attribution line and takes
 and a Spanish one `El {date}, {sender} escribio:`. Pass a finished line and it
 is used as is. `{sender}` is the author of the mail, not its `Reply-To`. The
 default is English. `quote=False` leaves the quote out, and
-the original is cut at 10,000 characters.
+a quote in plain text is cut at 10,000 characters. HTML is quoted whole up to
+60,000 characters; a longer one is quoted as plain text.
 
 On Gmail a reply is refused when the conversation already holds a draft.
 Gmail's web client reaches only one draft per conversation; a second one is
@@ -205,8 +209,7 @@ means writing another and deleting the first.
 ### Reading the contents of an attachment
 
 Considered and deliberately left out. Attachments are listed —
-filename, type, size — and never opened. What the decision rested on is written
-down here so it can be reopened without starting over.
+filename, type, size — and never opened. The reasons are below.
 
 Fetching the bytes is the easy half and is already most of the way built: the
 part number and the encoding come out of `providers/structure.py` exactly as
@@ -230,9 +233,7 @@ carries all of them:
 So the question is not how to fetch bytes, it is where to stop. The narrow
 version — PDFs that already contain text, under a size cap, everything else
 reported as unreadable and why — is worth building when something needs it.
-OCR is a separate decision carrying its own dependencies. Claiming to read
-attachments while quietly failing on half of them would be worse than the
-honest list there is now.
+OCR would be a separate step with its own dependencies.
 
 ## Token lifetime
 
@@ -262,7 +263,8 @@ Reading that stops working abruptly is usually an expired token.
 }
 ```
 
-Only `host` and `user` are required besides `provider`. `folder` is where a
+Only `host` and `user` are required. The provider is chosen with `--provider`
+when the server starts. `folder` is where a
 reply looks first and what `whoami` counts. `user` is the login, which on some
 servers is not an address; `address` goes into the From header and defaults to
 `user`. `aliases` are further addresses of this mailbox, so that reply-all does
